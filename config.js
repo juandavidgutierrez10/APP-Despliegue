@@ -21,10 +21,10 @@ window.CONFIG = {
   unidades: [
     { id: "ut1", num: 1, titulo: "Documentación, control de versiones e integración continua", ra: "RA6", sesiones: 12, estado: "repaso" },
     { id: "ut2", num: 2, titulo: "Virtualización y contenedores", ra: "RA1", sesiones: 7, estado: "repaso" },
-    { id: "ut3", num: 3, titulo: "Arquitectura web y fundamentos del despliegue", ra: "RA1", sesiones: 13, estado: "actual" },
-    { id: "ut4", num: 4, titulo: "Despliegue de aplicaciones en servidores web", ra: "RA2", sesiones: 12, estado: "bloqueada" },
-    { id: "ut5", num: 5, titulo: "Servidores de transferencia de archivos", ra: "RA4", sesiones: 12, estado: "bloqueada" },
-    { id: "ut6", num: 6, titulo: "Servicios de red: DNS y LDAP", ra: "RA5", sesiones: 8, estado: "bloqueada" },
-    { id: "ut7", num: 7, titulo: "Despliegue en servidores de aplicaciones", ra: "RA3", sesiones: 16, estado: "bloqueada" }
+    { id: "ut3", num: 3, titulo: "Arquitectura web y fundamentos del despliegue", ra: "RA1", sesiones: 13, estado: "repaso" },
+    { id: "ut4", num: 4, titulo: "Despliegue de aplicaciones en servidores web", ra: "RA2", sesiones: 12, estado: "repaso" },
+    { id: "ut5", num: 5, titulo: "Servidores de transferencia de archivos", ra: "RA4", sesiones: 12, estado: "repaso" },
+    { id: "ut6", num: 6, titulo: "Servicios de red: DNS y LDAP", ra: "RA5", sesiones: 8, estado: "repaso" },
+    { id: "ut7", num: 7, titulo: "Despliegue en servidores de aplicaciones", ra: "RA3", sesiones: 16, estado: "actual" }
   ]
 };

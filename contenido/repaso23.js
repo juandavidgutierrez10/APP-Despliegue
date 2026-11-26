@@ -24,18 +24,21 @@ DAW.unidad({
       claves: ["Contenedor: proceso aislado que comparte el núcleo del sistema anfitrión", "Imagen: plantilla de solo lectura; el contenedor es una imagen en ejecución", "Dockerfile: FROM, COPY, RUN (al construir), CMD (al arrancar), EXPOSE (solo documenta)", "Si cambias lo que copia COPY hay que reconstruir la imagen y crear un contenedor nuevo", "Volumen con nombre: los datos sobreviven al contenedor; bind mount: carpeta tuya dentro del contenedor", "-p equipo:contenedor publica un puerto", "localhost dentro de un contenedor es el propio contenedor", "docker logs para ver por qué falla un contenedor"],
       bloques: [
         { t: "md", md: "Resumen de lo que debes tener claro de la UT2. Si algo no te suena, vuelve a la sección correspondiente de la UT2 antes de hacer la práctica." },
-        { t: "tabla", cab: ["Concepto", "Idea clave"], filas: [
-          ["**Contenedor vs. máquina virtual**", "El contenedor **comparte el núcleo** del anfitrión (arranca en segundos y pesa poco); la VM lleva su propio sistema operativo completo (aísla más, pesa más)."],
-          ["**Imagen vs. contenedor**", "La imagen es una **plantilla de solo lectura**; el contenedor es una imagen **en ejecución**. De una imagen salen muchos contenedores."],
-          ["**Dockerfile**", "Receta para construir una imagen: `FROM` (base), `COPY` (copia archivos), `RUN` (se ejecuta **al construir**), `CMD` (se ejecuta **al arrancar**), `EXPOSE` (solo documenta el puerto)."],
-          ["**Puertos**", "`-p 8095:80` publica el puerto **80 del contenedor** en el **8095 de tu equipo**."],
-          ["**Volúmenes**", "Un volumen con nombre guarda los datos **fuera del contenedor**: si borras el contenedor, los datos siguen ahí. Un *bind mount* monta una carpeta concreta de tu equipo."],
-          ["**Redes**", "Los contenedores de una misma red definida por el usuario (o la que crea Compose) se encuentran **por nombre**. `localhost` dentro de un contenedor es el propio contenedor."],
-          ["**Diagnóstico**", "Si un contenedor falla, lo primero es `docker logs <nombre>`."]
-        ] },
+        {
+          t: "tabla", cab: ["Concepto", "Idea clave"], filas: [
+            ["**Contenedor vs. máquina virtual**", "El contenedor **comparte el núcleo** del anfitrión (arranca en segundos y pesa poco); la VM lleva su propio sistema operativo completo (aísla más, pesa más)."],
+            ["**Imagen vs. contenedor**", "La imagen es una **plantilla de solo lectura**; el contenedor es una imagen **en ejecución**. De una imagen salen muchos contenedores."],
+            ["**Dockerfile**", "Receta para construir una imagen: `FROM` (base), `COPY` (copia archivos), `RUN` (se ejecuta **al construir**), `CMD` (se ejecuta **al arrancar**), `EXPOSE` (solo documenta el puerto)."],
+            ["**Puertos**", "`-p 8095:80` publica el puerto **80 del contenedor** en el **8095 de tu equipo**."],
+            ["**Volúmenes**", "Un volumen con nombre guarda los datos **fuera del contenedor**: si borras el contenedor, los datos siguen ahí. Un *bind mount* monta una carpeta concreta de tu equipo."],
+            ["**Redes**", "Los contenedores de una misma red definida por el usuario (o la que crea Compose) se encuentran **por nombre**. `localhost` dentro de un contenedor es el propio contenedor."],
+            ["**Diagnóstico**", "Si un contenedor falla, lo primero es `docker logs <nombre>`."]
+          ]
+        },
         { t: "cuidado", titulo: "Error típico de examen", md: "Cambiar un archivo que copia el `Dockerfile` **no** actualiza el contenedor que ya está en marcha: la imagen se construyó con la versión anterior. Hay que **reconstruir la imagen** y crear un contenedor nuevo a partir de ella." },
 
-        { t: "practica", titulo: "Práctica 3 · Imagen propia y datos que persisten (UT2, ~15 min)", objetivo: "Construir una imagen con un Dockerfile, ver por qué un cambio no se refleja hasta reconstruirla, mirar sus registros y comprobar que un volumen conserva los datos aunque se borre el contenedor.",
+        {
+          t: "practica", titulo: "Práctica 3 · Imagen propia y datos que persisten (UT2, ~15 min)", objetivo: "Construir una imagen con un Dockerfile, ver por qué un cambio no se refleja hasta reconstruirla, mirar sus registros y comprobar que un volumen conserva los datos aunque se borre el contenedor.",
           antes: "Docker Desktop arrancado (*Engine running*) y Git Bash abierto. Usamos el puerto **8095**; si lo tienes ocupado, usa otro en todos los comandos.",
           pasos: [
             { md: "Crea una carpeta de trabajo, una página sencilla y un `Dockerfile` de dos líneas (`FROM` y `COPY`):", cmd: "$ mkdir repaso-ut2 && cd repaso-ut2\n$ echo \"<h1>Nautica Bahia v1</h1>\" > index.html\n$ printf 'FROM nginx:alpine\\nCOPY index.html /usr/share/nginx/html/index.html\\n' > Dockerfile\n$ cat Dockerfile" },
@@ -66,8 +69,9 @@ DAW.unidad({
       ],
       claves: ["docker-compose.yml: define y orquesta varios servicios con un solo comando", "services, ports, environment, volumes, build/image, depends_on", "Los servicios se ven por el nombre del servicio (db), no por localhost", "Compose crea una red propia del proyecto", "depends_on solo garantiza el orden de arranque, no que el servicio esté listo", "YAML: se sangra con espacios, nunca con tabuladores", "Contraseñas en un .env fuera de Git", "La base de datos no necesita ports: solo debe verla la red interna", "docker compose down -v borra también los volúmenes"],
       bloques: [
-        { t: "md", md: "En el examen tendrás que escribir un `docker-compose.yml` sencillo con **dos servicios** (una aplicación o web y una base de datos). Estas son las piezas que se piden siempre:" },
-        { t: "code", titulo: "Esqueleto de un docker-compose.yml con dos servicios", code: `services:
+        { t: "md", md: "Vamos a trabajar cómo escribir un `docker-compose.yml` sencillo con **dos servicios** (una aplicación o web y una base de datos). Estas son las piezas que se piden siempre:" },
+        {
+          t: "code", titulo: "Esqueleto de un docker-compose.yml con dos servicios", code: `services:
   web:
     image: nginx:alpine          # o bien: build: .  (si hay un Dockerfile)
     ports:
@@ -90,7 +94,8 @@ volumes:
         { t: "idea", md: "`web` llega a la base de datos con el nombre **`db`** (el nombre del servicio), nunca con `localhost`: dentro de un contenedor `localhost` es el propio contenedor. Compose crea una red para el proyecto y ya hace que los servicios se encuentren por su nombre." },
         { t: "cuidado", titulo: "Dos detalles que restan puntos", md: ["El YAML se sangra con **espacios**; un tabulador da error.", "Un volumen con nombre se usa en el servicio **y** se declara en la sección `volumes:` de primer nivel."] },
 
-        { t: "practica", titulo: "Práctica 1 · Una web y su base de datos (~15 min)", objetivo: "Escribir un docker-compose.yml con dos servicios (web con bind mount y base de datos con volumen), levantarlo y comprobar que los servicios se ven por su nombre.",
+        {
+          t: "practica", titulo: "Práctica 1 · Una web y su base de datos (~15 min)", objetivo: "Escribir un docker-compose.yml con dos servicios (web con bind mount y base de datos con volumen), levantarlo y comprobar que los servicios se ven por su nombre.",
           antes: "Docker Desktop arrancado y Git Bash abierto. **Escribe el docker-compose.yml tú, sin copiarlo**: la solución está al final, para comprobarlo después. Puerto **8095**.",
           pasos: [
             { md: "Prepara la carpeta y la página que servirá la web:", cmd: "$ mkdir repaso-compose1 && cd repaso-compose1\n$ mkdir html\n$ echo \"<h1>Nautica Bahia</h1>\" > html/index.html" },
@@ -106,8 +111,10 @@ volumes:
           comprobar: ["`docker compose config` no da errores", "Los dos servicios aparecen en marcha", "`web` hace ping a `db` por su nombre", "Sé explicar por qué el cambio del HTML se ve sin reconstruir", "Sé explicar qué hace `down -v`"],
           problemas: [["`yaml: ... found character that cannot start any token`", "Hay un tabulador. El YAML se sangra solo con espacios."], ["`service \"web\" refers to undefined volume`", "Has usado un volumen con nombre pero no lo has declarado en la sección `volumes:` de primer nivel."], ["`port is already allocated`", "Cambia el 8095 por otro puerto libre."], ["`ping: bad address 'db'`", "Compruébalo desde dentro del proyecto (`docker compose exec web ...`) y que el servicio se llama exactamente `db`."]]
         },
-        { t: "profundiza", titulo: "Solución de la práctica 1 (mírala solo cuando hayas terminado)", bloques: [
-          { t: "code", titulo: "docker-compose.yml", code: `services:
+        {
+          t: "profundiza", titulo: "Solución de la práctica 1 (mírala solo cuando hayas terminado)", bloques: [
+            {
+              t: "code", titulo: "docker-compose.yml", code: `services:
   web:
     image: nginx:alpine
     ports:
@@ -129,9 +136,11 @@ volumes:
 
 volumes:
   datos-db:` }
-        ] },
+          ]
+        },
 
-        { t: "practica", titulo: "Práctica 2 · Una aplicación con Dockerfile, .env y base de datos interna (~15 min)", objetivo: "Combinar un servicio construido desde un Dockerfile con una base de datos que no se publica al exterior, sacando las contraseñas a un archivo .env.",
+        {
+          t: "practica", titulo: "Práctica 2 · Una aplicación con Dockerfile, .env y base de datos interna (~15 min)", objetivo: "Combinar un servicio construido desde un Dockerfile con una base de datos que no se publica al exterior, sacando las contraseñas a un archivo .env.",
           antes: "Docker Desktop arrancado y Git Bash abierto. Puerto **8096**. De nuevo, escribe tú el `docker-compose.yml`; la solución está al final.",
           pasos: [
             { md: "Prepara la carpeta con un `Dockerfile` mínimo, una página PHP que muestra qué base de datos le han configurado y un `.env` con los valores:", cmd: "$ mkdir repaso-compose2 && cd repaso-compose2\n$ printf 'FROM php:8.2-apache\\nCOPY index.php /var/www/html/\\n' > Dockerfile\n$ printf '<?php\\necho \"<h1>App Nautica Bahia</h1>\";\\necho \"<p>Base de datos: \" . getenv(\"DB_HOST\") . \" / \" . getenv(\"DB_NAME\") . \"</p>\";\\n' > index.php\n$ printf 'APP_PORT=8096\\nDB_NAME=nautica\\nDB_USER=app\\nDB_PASSWORD=app_repaso\\nDB_ROOT_PASSWORD=root_repaso\\n' > .env\n$ printf '.env\\n' > .gitignore" },
@@ -146,8 +155,10 @@ volumes:
           comprobar: ["`docker compose config` muestra los valores del `.env` ya sustituidos", "`app` se construye desde el Dockerfile y `db` usa una imagen", "`db` no publica ningún puerto", "`.env` está en `.gitignore`, así que las contraseñas no irían a Git", "Sé explicar por qué `DB_HOST` vale `db` y no `localhost`"],
           problemas: [["`config` muestra `APP_PORT` vacío o avisa de variables sin definir", "Estás fuera de la carpeta donde está el `.env`, o el archivo se llama distinto (debe llamarse exactamente `.env`)."], ["`app` no compila: `failed to read dockerfile`", "El `Dockerfile` debe estar en la misma carpeta que el `docker-compose.yml` y llamarse exactamente `Dockerfile`."], ["`port is already allocated`", "Cambia `APP_PORT` en el `.env` por otro puerto libre."]]
         },
-        { t: "profundiza", titulo: "Solución de la práctica 2 (mírala solo cuando hayas terminado)", bloques: [
-          { t: "code", titulo: "docker-compose.yml", code: `services:
+        {
+          t: "profundiza", titulo: "Solución de la práctica 2 (mírala solo cuando hayas terminado)", bloques: [
+            {
+              t: "code", titulo: "docker-compose.yml", code: `services:
   app:
     build: .
     ports:
@@ -174,7 +185,8 @@ volumes:
 
 volumes:
   datos-app:` }
-        ] }
+          ]
+        }
       ]
     },
 
@@ -194,16 +206,18 @@ volumes:
       bloques: [
         { t: "md", md: "Resumen de lo que debes tener claro de la UT3. Piensa siempre en el camino que sigue una petición desde el navegador hasta la base de datos y vuelta:" },
         { t: "flujo", nodos: [{ b: "Navegador", s: "cliente" }, { b: "Nginx", s: "proxy inverso / servidor web", hl: true }, { b: "Tomcat", s: "servidor de aplicaciones" }, { b: "Base de datos", s: "datos" }], pie: "El cliente solo conoce a Nginx. Lo estático lo entrega Nginx; lo dinámico lo reenvía a Tomcat, que ejecuta la lógica y consulta la base de datos." },
-        { t: "tabla", cab: ["Concepto", "Idea clave"], filas: [
-          ["**Cliente-servidor**", "El **cliente** (navegador) envía peticiones HTTP y muestra las respuestas; el **servidor** las atiende."],
-          ["**Front-end / back-end**", "El front-end es lo que se ejecuta en el navegador y ve el usuario (HTML, CSS, JavaScript). El back-end es el código del servidor: **lógica de negocio** y acceso a la **base de datos**."],
-          ["**Seguridad**", "Las comprobaciones importantes (permisos, precios, validaciones) van en el **back-end**: lo que corre en el navegador lo puede manipular el usuario."],
-          ["**Proxy inverso**", "Se sitúa delante de los servidores internos: recibe las peticiones externas y las **reenvía**. Permite terminar HTTPS en un solo punto, repartir carga y no exponer los servidores internos."],
-          ["**Servidor web**", "Entrega contenido **estático** (Nginx, Apache HTTP Server) y hace de proxy."],
-          ["**Servidor de aplicaciones**", "**Ejecuta** la lógica de la aplicación y genera contenido dinámico (Tomcat)."],
-          ["**Logs**", "El *access log* guarda una línea por petición (IP, fecha, petición, código); el *error log*, los fallos. En un contenedor, `docker logs <nombre>`; en Compose, `docker compose logs`."],
-          ["**Códigos útiles**", "`200` correcto, `404` no existe, `502` el proxy no consigue hablar con el servidor de detrás (por ejemplo, Tomcat está parado)."]
-        ] },
+        {
+          t: "tabla", cab: ["Concepto", "Idea clave"], filas: [
+            ["**Cliente-servidor**", "El **cliente** (navegador) envía peticiones HTTP y muestra las respuestas; el **servidor** las atiende."],
+            ["**Front-end / back-end**", "El front-end es lo que se ejecuta en el navegador y ve el usuario (HTML, CSS, JavaScript). El back-end es el código del servidor: **lógica de negocio** y acceso a la **base de datos**."],
+            ["**Seguridad**", "Las comprobaciones importantes (permisos, precios, validaciones) van en el **back-end**: lo que corre en el navegador lo puede manipular el usuario."],
+            ["**Proxy inverso**", "Se sitúa delante de los servidores internos: recibe las peticiones externas y las **reenvía**. Permite terminar HTTPS en un solo punto, repartir carga y no exponer los servidores internos."],
+            ["**Servidor web**", "Entrega contenido **estático** (Nginx, Apache HTTP Server) y hace de proxy."],
+            ["**Servidor de aplicaciones**", "**Ejecuta** la lógica de la aplicación y genera contenido dinámico (Tomcat)."],
+            ["**Logs**", "El *access log* guarda una línea por petición (IP, fecha, petición, código); el *error log*, los fallos. En un contenedor, `docker logs <nombre>`; en Compose, `docker compose logs`."],
+            ["**Códigos útiles**", "`200` correcto, `404` no existe, `502` el proxy no consigue hablar con el servidor de detrás (por ejemplo, Tomcat está parado)."]
+          ]
+        },
         { t: "idea", md: "Una regla que sirve para muchas preguntas: el **servidor web** *entrega*, el **servidor de aplicaciones** *ejecuta* y el **proxy inverso** *reenvía*." }
       ]
     },
@@ -222,7 +236,8 @@ volumes:
       claves: ["Estados: modificado, preparado (staging), confirmado", "git add prepara; git commit confirma", "Conventional Commits: feat:, fix:, docs:", ".gitignore evita que se suban secretos y archivos generados", "git switch -c crea y cambia de rama", "Fusión con avance rápido (fast-forward) si main no ha cambiado", "git tag -a marca una versión"],
       bloques: [
         { t: "md", md: "Repaso rápido de la UT1 en forma de práctica. Si algún comando no te suena, vuelve a la UT1 (*Comandos esenciales, buenos commits y .gitignore* y *Ramas, fusión y flujos de trabajo*)." },
-        { t: "code", titulo: "Los comandos de esta práctica", code: `git init -b main               # repositorio nuevo con la rama main
+        {
+          t: "code", titulo: "Los comandos de esta práctica", code: `git init -b main               # repositorio nuevo con la rama main
 git status                     # en qué estado está cada archivo
 git add <archivo>              # lo prepara para el commit
 git commit -m "tipo: mensaje"  # confirma los cambios preparados
@@ -231,7 +246,8 @@ git merge feature/portada      # fusiona esa rama en la actual
 git log --oneline --graph --all
 git tag -a v0.1.0 -m "texto"   # etiqueta una versión` },
 
-        { t: "practica", titulo: "Práctica 4 · Commits, .gitignore, rama y fusión (UT1, ~15 min)", objetivo: "Hacer un ciclo completo con Git en un repositorio nuevo: commits con mensajes claros, un .gitignore que funciona, una rama de funcionalidad fusionada en main y una etiqueta.",
+        {
+          t: "practica", titulo: "Práctica 4 · Commits, .gitignore, rama y fusión (UT1, ~15 min)", objetivo: "Hacer un ciclo completo con Git en un repositorio nuevo: commits con mensajes claros, un .gitignore que funciona, una rama de funcionalidad fusionada en main y una etiqueta.",
           antes: "Git Bash abierto y tu nombre y correo ya configurados en Git (como en la UT1). No hace falta GitHub: todo es local.",
           pasos: [
             { md: "Crea el repositorio con la rama `main`:", cmd: "$ mkdir repaso-ut1 && cd repaso-ut1\n$ git init -b main\n$ git status" },

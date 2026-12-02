@@ -686,7 +686,92 @@
   }
 
   /* ---------- autoevaluación ---------- */
+  /* autoevaluación en una sola pantalla: todas las preguntas a la vez, corrección al terminar */
+  function vistaTestUnaPagina(u, cu) {
+    const pool = u.cuestionario || [];
+    const N = pool.length;
+    const { side, mob } = lateral(u, cu, 'test');
+    const wrap = el('div', { class: 'quiz', style: 'max-width:none' });
+    const hist = S.test[u.id];
+    const intro = () => {
+      wrap.innerHTML = '';
+      wrap.append(el('div', { class: 'card' },
+        el('h1', null, 'Autoevaluación · UT' + cu.num),
+        el('p', null, N + ' preguntas, todas en la misma pantalla y en el orden de los apuntes. Contesta las que quieras y, al terminar, pulsa «Corregir». Se puntúa como en el examen: acierto +1, fallo −1/3, en blanco 0. Si no sabes una, mejor dejarla en blanco que adivinar.'),
+        el('p', null, 'Al corregir verás cuáles has acertado y, en las que fallas o dejas en blanco, la respuesta correcta con su explicación y la sección que debes repasar. Cada intento baraja las opciones.'),
+        hist ? el('p', { style: 'color:var(--ink-2)' }, 'Tu mejor nota: ', el('strong', null, hist.mejor.toFixed(2)), ' · Última: ' + hist.ultima.toFixed(2) + ' · Intentos: ' + hist.intentos) : null,
+        el('button', { class: 'btn primary', onclick: start, disabled: N === 0 }, N ? 'Empezar' : 'Todavía no hay preguntas')));
+    };
+    function start() {
+      const orden = u.secciones.map((x) => x.id);
+      const rank = (q) => { const i = orden.indexOf(q.s); return i < 0 ? orden.length : i; };
+      const qs = [];
+      orden.concat([undefined]).forEach((sid, r) => {
+        shuffle(pool.filter((q) => rank(q) === r)).forEach((q) => qs.push({ q, ord: shuffle(q.o.map((t, i) => ({ t, i }))), ans: null }));
+      });
+      const count = el('span', null);
+      const bar = el('i', { style: 'width:0%' });
+      const upd = () => { const n = qs.filter((x) => x.ans != null).length; count.textContent = n + ' de ' + N + ' respondidas'; bar.style.width = Math.round(100 * n / N) + '%'; };
+      const blocks = qs.map((it, n) => {
+        const btns = it.ord.map((o, j) => {
+          const b = el('button', { class: 'opt', onclick: () => {
+            it.ans = it.ans === j ? null : j;
+            btns.forEach((x, y) => { const on = it.ans === y; x.style.borderColor = on ? 'var(--teal)' : ''; x.style.background = on ? 'var(--teal-soft)' : ''; });
+            upd();
+          } }, el('span', { class: 'k' }, LETRAS[j] + ')'), el('span', { html: inl(o.t) }));
+          return b;
+        });
+        return el('div', { class: 'card', style: 'padding:1.1rem 1.4rem' },
+          el('p', { class: 'q', style: 'font-weight:600;margin:0 0 .6rem', html: (n + 1) + '. ' + inl(it.q.p) }),
+          el('div', { class: 'opts' }, btns));
+      });
+      wrap.innerHTML = '';
+      wrap.append(
+        el('div', { class: 'tprog', style: 'top:54px;padding:.5rem 0' }, el('div', { class: 'row', style: 'justify-content:space-between;font-size:.85rem;color:var(--ink-3)' }, el('span', null, 'Autoevaluación · UT' + cu.num), count), el('div', { class: 'bar', style: 'margin:.4rem 0 0' }, bar)),
+        el('p', { style: 'font-size:.85rem;color:var(--ink-3);margin:0 0 .8rem' }, 'Pulsa otra vez una opción marcada para dejarla en blanco.'),
+        ...blocks,
+        el('div', { class: 'card' }, el('button', { class: 'btn primary', onclick: (e) => { const b = e.currentTarget; const bl = qs.filter((x) => x.ans == null).length; if (bl && !b._sure) { b._sure = true; b.textContent = 'Hay ' + bl + ' en blanco. Pulsa otra vez para corregir'; return; } finish(qs); } }, 'Corregir')));
+      upd();
+      window.scrollTo(0, 0);
+    }
+    function finish(qs) {
+      let ok = 0, bad = 0, blank = 0;
+      qs.forEach((x) => { if (x.ans == null) blank++; else if (x.ord[x.ans].i === x.q.c) ok++; else bad++; });
+      const nota = Math.max(0, (ok - bad / 3) / qs.length * 10);
+      const h = S.test[u.id] || { mejor: 0, intentos: 0 };
+      h.intentos++; h.ultima = nota; h.mejor = Math.max(h.mejor || 0, nota); S.test[u.id] = h; save();
+      const secName = (id) => { const s = u.secciones.find((x) => x.id === id); return s ? s.titulo : null; };
+      const fallos = {};
+      qs.forEach((x) => { if (x.ans == null || x.ord[x.ans].i !== x.q.c) if (x.q.s) fallos[x.q.s] = (fallos[x.q.s] || 0) + 1; });
+      const repasar = Object.entries(fallos).sort((a, b) => b[1] - a[1]);
+      let soloFallos = false;
+      const ul = el('ul', { class: 'review' }, qs.map((x, n) => {
+        const right = x.ans != null && x.ord[x.ans].i === x.q.c;
+        const tag = x.ans == null ? ['blank', 'En blanco'] : right ? ['ok', 'Acierto'] : ['bad', 'Fallo'];
+        const li = el('li', { 'data-ok': right ? '1' : '0' }, el('span', { class: 'tag ' + tag[0] }, (n + 1) + ' · ' + tag[1]), el('p', { style: 'font-weight:600;margin:.2rem 0', html: inl(x.q.p) }),
+          x.ans != null && !right ? el('p', { style: 'margin:.2rem 0;color:var(--bad)', html: 'Tu respuesta: ' + inl(x.ord[x.ans].t) }) : null,
+          right ? el('p', { style: 'margin:.2rem 0;color:var(--ok)', html: inl(x.q.o[x.q.c]) }) : el('p', { style: 'margin:.2rem 0;color:var(--ok)', html: 'Correcta: ' + inl(x.q.o[x.q.c]) }),
+          !right && x.q.e ? el('p', { style: 'margin:.2rem 0;color:var(--ink-2);font-size:.93rem', html: inl(x.q.e) }) : null);
+        return li;
+      }));
+      const filtro = el('button', { class: 'btn small', onclick: (e) => { soloFallos = !soloFallos; e.currentTarget.textContent = soloFallos ? 'Mostrar todas' : 'Mostrar solo fallos y en blanco'; ul.querySelectorAll('li').forEach((li) => { li.style.display = soloFallos && li.dataset.ok === '1' ? 'none' : ''; }); } }, 'Mostrar solo fallos y en blanco');
+      wrap.innerHTML = '';
+      wrap.append(el('div', { class: 'card' },
+        el('h1', null, 'Resultado'),
+        el('div', { class: 'score' }, nota.toFixed(2)),
+        el('div', { class: 'stats' }, el('span', null, '✓ ' + ok + ' aciertos'), el('span', null, '✗ ' + bad + ' fallos'), el('span', null, '○ ' + blank + ' en blanco')),
+        el('p', null, nota >= 8 ? 'Muy bien: estás preparado. Repasa los fallos para no regalar puntos.' : nota >= 5 ? 'Aprobado, pero con margen de mejora. Repasa las secciones que te indicamos y vuelve a intentarlo.' : 'Todavía no. Estudia las secciones que te indicamos (mejor con el tutor) y vuelve a intentarlo.'),
+        repasar.length ? el('div', null, el('p', { style: 'font-weight:600;margin-bottom:.3rem' }, 'Qué repasar primero:'), el('ul', null, repasar.map(([id, n]) => el('li', null, el('a', { href: '#/' + u.id + '/' + id }, secName(id) || id), ' (' + n + ' ' + (n === 1 ? 'fallo' : 'fallos') + ')')))) : null,
+        el('div', { class: 'row', style: 'margin-top:1rem' }, el('button', { class: 'btn primary', onclick: start }, 'Otro intento'), el('button', { class: 'btn', onclick: intro }, 'Salir'))),
+      el('div', { class: 'card' }, el('div', { class: 'row', style: 'justify-content:space-between;align-items:center' }, el('h2', { style: 'margin:0;font-size:1.15rem' }, 'Corrección pregunta a pregunta'), filtro), el('div', { style: 'margin-top:.6rem' }, ul)));
+      window.scrollTo(0, 0);
+    }
+    intro();
+    return el('div', null, mob, el('div', { class: 'unit' }, side, wrap));
+  }
+
   function vistaTest(u, cu) {
+    if (u.testUnaPagina) return vistaTestUnaPagina(u, cu);
     const pool = u.cuestionario || [];
     const N = Math.min(20, pool.length);
     const { side, mob } = lateral(u, cu, 'test');
